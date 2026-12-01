@@ -106,6 +106,42 @@ The shear rate is written $\dot\gamma$ throughout. In the figures this is matplo
 - Standard errors are the usual linearised `s² (JᵀJ)⁻¹` at the solution; they are approximate.
 - The browser app implements the same arithmetic in JavaScript (determinant, bisection, 2×2 solve, standard errors, yield-estimate table, Levenberg–Marquardt check). Its results agree with the Python code to full double precision on the reference cases.
 
+## Citing
+
+If you use this code or the browser app, please cite the paper whose method it implements:
+
+> G. Mullineux, "Non-linear least squares fitting of coefficients in the Herschel–Bulkley model," *Applied Mathematical Modelling* **32** (2008) 2538–2551. <https://doi.org/10.1016/j.apm.2007.09.010>
+
+```bibtex
+@article{Mullineux2008,
+  author  = {Mullineux, G.},
+  title   = {Non-linear least squares fitting of coefficients in the {Herschel--Bulkley} model},
+  journal = {Applied Mathematical Modelling},
+  volume  = {32},
+  pages   = {2538--2551},
+  year    = {2008},
+  doi     = {10.1016/j.apm.2007.09.010}
+}
+```
+
+To cite the software itself, use the **Cite this repository** button on this page (from [`CITATION.cff`](CITATION.cff)), or:
+
+```bibtex
+@software{Wang2026hbmullineux,
+  author  = {Wang, Yanwei},
+  title   = {hb-mullineux: {Herschel--Bulkley} curve fitting by the {Mullineux} (2008) determinant method},
+  version = {1.0.0},
+  year    = {2026},
+  url     = {https://github.com/ktwyw/herschel-bulkley-determinant-fit}
+}
+```
+
+## Author
+
+**Yanwei Wang**, Nazarbayev University · [GitHub @ktwyw](https://github.com/ktwyw) · [ORCID 0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)
+
+Related: [carreau-yasuda-pipe-flow](https://github.com/ktwyw/carreau-yasuda-pipe-flow), [hassager2021-filament-stretching](https://github.com/ktwyw/hassager2021-filament-stretching)
+
 ## License
 
 This project is released under the MIT License. See [`LICENSE`](LICENSE) for the full text.
