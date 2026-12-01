@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper it implements (preferred-citation) and, optionally, the software itself."
+title: "hb-mullineux: Herschel-Bulkley curve fitting by the Mullineux (2008) determinant method"
+type: software
+version: 1.0.0
+date-released: "2026-09-20"
+license: MIT
+repository-code: "https://github.com/ktwyw/herschel-bulkley-determinant-fit"
+url: "https://ktwyw.github.io/herschel-bulkley-determinant-fit/web/herschel_bulkley_fit.html"
+authors:
+  - family-names: Wang
+    given-names: Yanwei
+    affiliation: "Nazarbayev University"
+    orcid: "https://orcid.org/0000-0002-8488-9833"
+keywords:
+  - Herschel-Bulkley model
+  - yield stress
+  - non-linear least squares
+  - rheology
+preferred-citation:
+  type: article
+  title: "Non-linear least squares fitting of coefficients in the Herschel-Bulkley model"
+  authors:
+    - family-names: Mullineux
+      given-names: G.
+  journal: "Applied Mathematical Modelling"
+  volume: 32
+  year: 2008
+  start: 2538
+  end: 2551
+  doi: 10.1016/j.apm.2007.09.010
