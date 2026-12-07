@@ -43,6 +43,8 @@ def _as_data(x: ArrayLike, y: ArrayLike) -> tuple[FloatArray, FloatArray]:
         raise ValueError("x and y must be finite.")
     if np.any(x <= 0.0):
         raise ValueError("Shear rates must be strictly positive (the model uses x**n and ln x).")
+    if np.unique(x).size < 3:
+        raise ValueError("At least three distinct shear rates are needed to fit three parameters.")
     order = np.argsort(x)
     return x[order], y[order]
 
@@ -69,7 +71,9 @@ def determinant(
     xs, ys = _as_data(x, y)
     if scale:
         xs = xs / xs.max()
-        ys = ys / np.abs(ys).max()
+        Y = float(np.abs(ys).max())
+        if Y > 0.0:
+            ys = ys / Y
     lx = np.log(xs)
     nn = np.asarray(n, dtype=float)
     scalar = nn.ndim == 0
@@ -107,7 +111,10 @@ def linear_parameters(n: float, x: ArrayLike, y: ArrayLike) -> tuple[float, floa
     """
 
     xs, ys = _as_data(x, y)
-    X, Y = xs.max(), np.abs(ys).max()
+    X = float(xs.max())
+    Y = float(np.abs(ys).max())
+    if Y == 0.0:
+        return 0.0, 0.0
     xb, yb = xs / X, ys / Y
     xn = xb**n
     A = np.array([[xb.size, xn.sum()], [xn.sum(), (xn * xn).sum()]])
@@ -152,7 +159,11 @@ def find_roots(
 
     if not (0.0 < n_min < n_max):
         raise ValueError("Need 0 < n_min < n_max.")
+    if grid_points < 2:
+        raise ValueError("grid_points must be at least 2.")
     xs, ys = _as_data(x, y)
+    if float(np.ptp(ys)) == 0.0:
+        raise ValueError("Shear stresses are constant; the flow index n is not determined.")
     grid = np.linspace(n_min, n_max, grid_points)
     values = np.asarray(determinant(grid, xs, ys))
     roots: list[RootCandidate] = []
@@ -165,6 +176,10 @@ def find_roots(
                                 xtol=1.0e-13, rtol=1.0e-13, maxiter=200))
         else:
             continue
+        y0, K = linear_parameters(root, xs, ys)
+        roots.append(RootCandidate(root, y0, K, sum_of_squares(xs, ys, y0, K, root)))
+    if values[-1] == 0.0:
+        root = float(grid[-1])
         y0, K = linear_parameters(root, xs, ys)
         roots.append(RootCandidate(root, y0, K, sum_of_squares(xs, ys, y0, K, root)))
     return roots

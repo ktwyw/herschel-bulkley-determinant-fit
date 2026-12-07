@@ -81,3 +81,21 @@ def test_input_validation() -> None:
         fit_herschel_bulkley([0.0, 1.0, 2.0, 3.0], [1.0, 2.0, 3.0, 4.0])
     with pytest.raises(ValueError):
         fit_herschel_bulkley([1.0, 2.0, 3.0], [1.0, 2.0, 3.0])
+    with pytest.raises(ValueError, match="distinct"):
+        fit_herschel_bulkley([1.0, 1.0, 1.0, 1.0], [5.0, 6.0, 7.0, 8.0])
+    with pytest.raises(ValueError, match="distinct"):
+        fit_herschel_bulkley([1.0, 1.0, 10.0, 10.0], [5.0, 5.1, 9.0, 9.1])
+    with pytest.raises(ValueError, match="constant"):
+        fit_herschel_bulkley([1.0, 2.0, 4.0, 8.0], [0.0, 0.0, 0.0, 0.0])
+    with pytest.raises(ValueError, match="constant"):
+        fit_herschel_bulkley([1.0, 2.0, 4.0, 8.0], [5.0, 5.0, 5.0, 5.0])
+    with pytest.raises(ValueError, match="grid_points"):
+        find_roots([1.0, 2.0, 4.0, 8.0], [5.0, 7.0, 10.0, 14.0], grid_points=1)
+
+
+def test_zero_stress_determinant_and_linear_parameters_do_not_warn() -> None:
+    x = np.array([1.0, 2.0, 4.0, 8.0])
+    y = np.zeros_like(x)
+    with np.errstate(all="raise"):
+        assert determinant(0.5, x, y) == 0.0
+        assert linear_parameters(0.5, x, y) == (0.0, 0.0)
