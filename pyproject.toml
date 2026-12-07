@@ -12,5 +12,11 @@ authors = [{name = "Yanwei Wang"}]
 classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7"]
 
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+
+[project.scripts]
+hb-mullineux = "hb_mullineux.cli:main"
+
 [tool.setuptools]
 packages = ["hb_mullineux"]

@@ -25,7 +25,7 @@ Generate synthetic data, or upload/paste a CSV of shear rate (1/s) and shear str
 - `web/herschel_bulkley_fit.html` — the browser app described above (no server, no build step, no external libraries).
 - `data/` — example CSV files: a synthetic flow curve, and the chlorine-transport data of Bates & Watts used in the paper's Section 7, both in the fitted form `(x = e^{-t}, y)` (use `--n-max 1.4`, as in the paper) and as the original time series `(t, y)`; the latter is provided for reference and is not itself Herschel–Bulkley input.
 - `hb_mullineux/metrics.py` — goodness-of-fit statistics, confidence intervals, and the nested-model comparison (Newtonian / power law / Bingham vs Herschel–Bulkley with F-tests).
-- `tests/` — pytest suite (15 tests).
+- `tests/` — pytest suite (27 tests, run on every push by GitHub Actions), including a Node.js parity check between the browser app's JavaScript and the Python code.
 
 ## Quick start
 
@@ -39,6 +39,7 @@ python -m pytest -q
 In Python:
 
 ```python
+import numpy as np
 from hb_mullineux import fit_herschel_bulkley, synthetic_data
 
 x, y = synthetic_data(y0=5, K=4, n=0.35, noise=0.03, seed=1)   # shear rate (1/s), stress (Pa)
@@ -140,7 +141,7 @@ To cite the software itself, use the **Cite this repository** button on this pag
 
 **Yanwei Wang**, Nazarbayev University · [GitHub @ktwyw](https://github.com/ktwyw) · [ORCID 0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)
 
-Related: [carreau-yasuda-pipe-flow](https://github.com/ktwyw/carreau-yasuda-pipe-flow), [hassager2021-filament-stretching](https://github.com/ktwyw/hassager2021-filament-stretching)
+Related: [carreau-yasuda-determinant-fit](https://github.com/ktwyw/carreau-yasuda-determinant-fit), [carreau-yasuda-pipe-flow](https://github.com/ktwyw/carreau-yasuda-pipe-flow), [hassager2021-filament-stretching](https://github.com/ktwyw/hassager2021-filament-stretching)
 
 ## License
 

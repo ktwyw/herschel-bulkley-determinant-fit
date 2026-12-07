@@ -174,19 +174,30 @@ def fit_bingham(x: FloatArray, y: FloatArray) -> ModelFit:
 def fit_power_law(x: FloatArray, y: FloatArray, n_max: float = 5.0) -> ModelFit:
     """Least squares on the original scale (not the log-log regression)."""
 
+    if n_max <= 0.0:
+        raise ValueError("n_max must be positive.")
+    X = float(np.max(x))
+    xb = x / X
+
     def S_of_n(n: float) -> float:
-        xn = x**n
-        K = float(np.dot(xn, y) / np.dot(xn, xn))
-        r = K * xn - y
+        xbn = xb**n
+        denom = float(np.dot(xbn, xbn))
+        if denom == 0.0:
+            return float(np.dot(y, y))
+        Kb = float(np.dot(xbn, y) / denom)
+        r = Kb * xbn - y
         return float(np.dot(r, r))
 
-    grid = np.linspace(0.01, n_max, 500)
+    n_lo = min(0.01, 0.5 * n_max)
+    grid = np.linspace(n_lo, n_max, 500)
     k = int(np.argmin([S_of_n(v) for v in grid]))
     lo, hi = grid[max(k - 1, 0)], grid[min(k + 1, grid.size - 1)]
     res = minimize_scalar(S_of_n, bounds=(lo, hi), method="bounded", options={"xatol": 1e-12})
     n = float(res.x)
-    xn = x**n
-    K = float(np.dot(xn, y) / np.dot(xn, xn))
+    xbn = xb**n
+    denom = float(np.dot(xbn, xbn))
+    Kb = float(np.dot(xbn, y) / denom) if denom > 0.0 else 0.0
+    K = float(Kb / X**n)
     f = lambda xx: K * np.asarray(xx, dtype=float) ** n
     return _make("Power law  y = K x^n", {"K": K, "n": n}, 2, x, y, f)
 
@@ -220,7 +231,7 @@ def extra_sum_of_squares_test(S_reduced: float, p_reduced: int, S_full: float, p
     df1, df2 = p_full - p_reduced, m - p_full
     if df1 <= 0 or df2 <= 0 or S_full <= 0:
         return NestedTest(reduced, full, float("nan"), df1, df2, float("nan"))
-    F = ((S_reduced - S_full) / df1) / (S_full / df2)
+    F = max(0.0, (S_reduced - S_full) / df1) / (S_full / df2)
     return NestedTest(reduced, full, float(F), df1, df2, float(stats.f.sf(F, df1, df2)))
 
 
@@ -237,23 +248,29 @@ class ModelComparison:
             pars = ", ".join(f"{k}={v:.4g}" for k, v in mf.parameters.items())
             lines.append(f"{mf.name:<26}{mf.p:>3}{mf.S:>13.5g}{mf.rmse:>10.4g}{mf.r_squared:>10.5f}{mf.aicc:>10.2f}{mf.bic:>10.2f}  {pars}{mark}")
         for t in self.tests:
-            verdict = "justified" if t.extra_parameters_justified else "NOT justified at the 5% level"
-            lines.append(f"  F-test {t.reduced} -> {t.full}: F({t.df1},{t.df2}) = {t.F:.3g}, p = {t.p_value:.3g}: extra parameter(s) {verdict}")
+            if np.isnan(t.p_value):
+                lines.append(f"  F-test {t.reduced} -> {t.full}: F({t.df1},{t.df2}) = nan, p = nan (undefined for noise-free fit)")
+            else:
+                verdict = "justified" if t.extra_parameters_justified else "NOT justified at the 5% level"
+                lines.append(f"  F-test {t.reduced} -> {t.full}: F({t.df1},{t.df2}) = {t.F:.3g}, p = {t.p_value:.3g}: extra parameter(s) {verdict}")
         return "\n".join(lines)
 
 
 def compare_nested_models(x: ArrayLike, y: ArrayLike, hb_predict: Callable[[FloatArray], FloatArray],
-                          hb_params: dict[str, float]) -> ModelComparison:
+                          hb_params: dict[str, float], *, n_max: float = 5.0) -> ModelComparison:
     """Fit the three special cases and test them against the Herschel-Bulkley fit."""
 
     xs = np.asarray(x, dtype=float).reshape(-1)
     ys = np.asarray(y, dtype=float).reshape(-1)
     hb = _make("Herschel-Bulkley  y = y0 + K x^n", hb_params, 3, xs, ys, hb_predict)
-    newt, power, bing = fit_newtonian(xs, ys), fit_power_law(xs, ys), fit_bingham(xs, ys)
+    newt, power, bing = fit_newtonian(xs, ys), fit_power_law(xs, ys, n_max=n_max), fit_bingham(xs, ys)
     m = xs.size
+    ss_tot = float(np.sum((ys - ys.mean()) ** 2))
+    # On noise-free data S_full is pure rounding noise (~1e-27), so F-tests are undefined.
+    S_full = 0.0 if hb.S <= 1e-24 * max(ss_tot, 1.0) else hb.S
     tests = [
-        extra_sum_of_squares_test(bing.S, 2, hb.S, 3, m, reduced="Bingham (n=1)", full="Herschel-Bulkley"),
-        extra_sum_of_squares_test(power.S, 2, hb.S, 3, m, reduced="power law (y0=0)", full="Herschel-Bulkley"),
-        extra_sum_of_squares_test(newt.S, 1, hb.S, 3, m, reduced="Newtonian", full="Herschel-Bulkley"),
+        extra_sum_of_squares_test(bing.S, 2, S_full, 3, m, reduced="Bingham (n=1)", full="Herschel-Bulkley"),
+        extra_sum_of_squares_test(power.S, 2, S_full, 3, m, reduced="power law (y0=0)", full="Herschel-Bulkley"),
+        extra_sum_of_squares_test(newt.S, 1, S_full, 3, m, reduced="Newtonian", full="Herschel-Bulkley"),
     ]
     return ModelComparison([newt, power, bing, hb], tests)

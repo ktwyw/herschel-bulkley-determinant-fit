@@ -61,3 +61,25 @@ def test_nested_comparison_supports_hb_on_hb_data() -> None:
     cmp = compare_nested_models(x, y, fit, {"y0": fit.y0, "K": fit.K, "n": fit.n})
     assert all(t.extra_parameters_justified for t in cmp.tests)
     assert min(cmp.models, key=lambda mf: mf.aicc).name.startswith("Herschel")
+
+
+def test_f_test_clamps_negative_values_and_handles_exact_bingham() -> None:
+    t = extra_sum_of_squares_test(9.9999999999, 2, 10.0, 3, 40)
+    assert t.F == 0.0 and t.p_value == 1.0
+    x = np.geomspace(1.0, 100.0, 20)
+    y = 5.0 + 2.0 * x
+    fit = fit_herschel_bulkley(x, y)
+    cmp = compare_nested_models(x, y, fit, {"y0": fit.y0, "K": fit.K, "n": fit.n})
+    bing_test = next(t for t in cmp.tests if t.reduced.startswith("Bingham"))
+    assert np.isnan(bing_test.F) and np.isnan(bing_test.p_value)
+
+
+def test_fit_power_law_scales_large_shear_rates_without_overflow() -> None:
+    from hb_mullineux.metrics import fit_power_law
+
+    x = np.geomspace(1.0, 1e6, 25)
+    y = 3.0 * (x / 1e6) ** 0.5
+    with np.errstate(over="raise", invalid="raise"):
+        mf = fit_power_law(x, y, n_max=60.0)
+    assert mf.parameters["n"] == pytest.approx(0.5, abs=1e-6)
+    assert mf.parameters["K"] == pytest.approx(3.0e-3, rel=1e-5)
